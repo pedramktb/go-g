@@ -1,0 +1,33 @@
+version: "3"
+
+tasks:
+  default:
+    cmds:
+      - task --list
+
+  deps:
+    desc: Install dependencies
+    cmds:
+      - go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+      - go mod download
+
+  lint:
+    desc: Run linter
+    cmds:
+      - golangci-lint run
+
+  test:
+    desc: Run tests
+    cmds:
+      - go test ./...
+
+  debug:build:
+    cmds:
+      - cp $(go env GOROOT)/lib/wasm/wasm_exec.js debug/
+      - GOOS=js GOARCH=wasm go build -o debug/main.wasm ./debug
+
+  debug:serve:
+    dir: debug/
+    cmds:
+      - echo "http://localhost:8081"
+      - python3 -m http.server 8081

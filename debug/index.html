@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Go WebGPU Example</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+    <script src="wasm_exec.js"></script>
+    <canvas id="canvas"></canvas>
+    <script>
+        const canvas = document.getElementById('canvas');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        if (!WebAssembly.instantiateStreaming) { // polyfill
+            WebAssembly.instantiateStreaming = async (resp, importObject) => {
+                const source = await (await resp).arrayBuffer();
+                return await WebAssembly.instantiate(source, importObject);
+            };
+        }
+
+        const go = new Go();
+        WebAssembly.instantiateStreaming(fetch("main.wasm?" + Date.now()), go.importObject).then((result) => {
+            // Expose wasm instance globally for cogentcore/webgpu jsx package
+            window.wasm = result;
+            // Alias 'memory' to 'mem' if needed, as jsx.go looks for 'mem'
+            if (result.instance.exports.memory && !result.instance.exports.mem) {
+                Object.defineProperty(result.instance.exports, 'mem', {
+                    get: () => result.instance.exports.memory
+                });
+            }
+            go.run(result.instance);
+        });
+    </script>
+</body>
+</html>
